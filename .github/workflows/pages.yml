@@ -1,0 +1,32 @@
+name: Deploy Christmas tree
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Prepare website and hand tracking
+        run: |
+          mkdir -p public/mediapipe
+          cp index.html three.module.min.js christmas-ikson.mp3 public/
+          touch public/.nojekyll
+          curl -fsSL --retry 3 https://registry.npmjs.org/@mediapipe/tasks-vision/-/tasks-vision-0.10.21.tgz -o vision.tgz
+          tar -xzf vision.tgz -C public/mediapipe --strip-components=1 package/vision_bundle.mjs package/wasm
+          curl -fsSL --retry 3 https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task -o public/mediapipe/hand_landmarker.task
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - uses: actions/deploy-pages@v4
+        id: deployment
